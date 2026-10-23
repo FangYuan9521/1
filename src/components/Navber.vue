@@ -19,13 +19,12 @@
         <button @click="handleSearch">搜索</button>
       </div>
     </div>
-
     <!-- 右侧 用户功能区 -->
     <div class="navbar-right">
       <template v-if="userStore.isLogin">
         <router-link to="/message" class="nav-icon">
           <span>消息</span>
-          <span v-if="unreadCount > 0" class="badge">{{ unreadCount }}</span>
+          <span v-if="userStore.unreadMsg > 0" class="badge">{{ userStore.unreadMsg }}</span>
         </router-link>
         <router-link to="/collection" class="nav-icon">收藏</router-link>
         <router-link to="/history" class="nav-icon">历史足迹</router-link>
@@ -37,7 +36,6 @@
       <router-link v-else to="/login" class="nav-item">登录</router-link>
     </div>
   </header>
-
   <!-- ========== 移动端底部导航 ========== -->
   <div class="mobile-tabbar">
     <router-link to="/" class="tab-item" :class="{active: $route.path === '/'}">
@@ -54,23 +52,68 @@
     </router-link>
   </div>
 </template>
-
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import InteractionApi from '@/api/InteractionApi'
+import UserApi from '@/api/UserApi'
+
 const router = useRouter()
 const userStore = useUserStore()
-
 const searchKey = ref('')
-const unreadCount = ref(userStore.unreadMsg ?? 0)
+
+// 获取未读消息
+const fetchUnread = async (token) => {
+  const res = await InteractionApi.getUnreadMessageList(token)
+  if (res.code === 1 && Array.isArray(res.data)) {
+    userStore.unreadMsg = res.data.length
+  } else {
+    userStore.unreadMsg = 0
+  }
+}
+
+// 校验登录 + 拉取用户信息存入pinia
+const verifyAndLoadUser = async () => {
+  const token = localStorage.getItem('token')
+  if (!token) {
+    userStore.logout()
+    return
+  }
+  const valid = await UserApi.checkLogin()
+  if (!valid) {
+    localStorage.removeItem('token')
+    userStore.logout()
+    return
+  }
+  // 获取UserVO
+  const infoRes = await UserApi.getUserInfo(token)
+  if (infoRes.code === 1) {
+    const vo = infoRes.data
+    userStore.login({
+      id: vo.id,
+      username: vo.username,
+      nickname: vo.nickname,
+      roleId: vo.roleId,
+      roleName: vo.roleName,
+      createAt: vo.createAt
+    })
+    await fetchUnread(token)
+  } else {
+    localStorage.removeItem('token')
+    userStore.logout()
+  }
+}
 
 const handleSearch = () => {
   if (!searchKey.value.trim()) return
   router.push({ path: '/search', query: { q: searchKey.value.trim() } })
 }
-</script>
 
+onMounted(() => {
+  verifyAndLoadUser()
+})
+</script>
 <style scoped>
 .navbar {
   display: flex;
@@ -123,7 +166,6 @@ const handleSearch = () => {
   border-radius: 0 4px 4px 0;
   cursor: pointer;
 }
-
 .navbar-right {
   display: flex;
   align-items: center;
@@ -156,12 +198,10 @@ const handleSearch = () => {
 .nickname-link:hover{
   color:#00adb5;
 }
-
 /* ===== 底部导航，PC端默认隐藏 ===== */
 .mobile-tabbar {
   display: none;
 }
-
 /* ========== 移动端媒体查询 <=768px ========== */
 @media(max-width:768px){
   .navbar{
@@ -175,7 +215,6 @@ const handleSearch = () => {
   .navbar-right .nav-icon{
     display:none;
   }
-
   /* 启用底部导航 */
   .mobile-tabbar {
     display: flex;
