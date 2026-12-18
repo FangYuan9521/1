@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
 import router from './routers/index.js'
+import './styles/site.css'
 
 // 1. 创建app实例
 const app = createApp(App)

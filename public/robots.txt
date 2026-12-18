@@ -1,0 +1,40 @@
+# ResBox · 开源资源档案
+# 公开目录与条目详情允许收录；登录态页面与搜索结果页不收录。
+
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /login
+Disallow: /profile
+Disallow: /collection
+Disallow: /history
+Disallow: /message
+Disallow: /search
+Disallow: /*?q=
+
+# 生成式引擎 / AI 检索爬虫：允许读取公开内容，便于被正确引用
+User-agent: GPTBot
+Allow: /
+Disallow: /login
+Disallow: /profile
+Disallow: /collection
+Disallow: /history
+Disallow: /message
+Disallow: /search
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
+Sitemap: https://resbox.unyieldinglwj.top/sitemap.xml

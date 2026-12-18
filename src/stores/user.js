@@ -6,7 +6,8 @@ export const useUserStore = defineStore('user',{
       id:null,
       username:'',
       nickname:'',
-      role_id:null
+      roleId:null,
+      roleName:''
     },
     unreadMsg:0
   }),

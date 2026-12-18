@@ -1,20 +1,123 @@
 <!DOCTYPE html>
-<html lang="">
+<html lang="zh-CN">
   <head>
-    <meta charset="UTF-8">
-    <link rel="icon" href="/favicon.ico">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Res Box</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate icon" href="/favicon.ico" />
+    <meta name="theme-color" content="#f2eee3" />
+
+    <title>ResBox · 开源资源档案｜开源项目与工具的分类收录与检索</title>
+    <meta
+      name="description"
+      content="ResBox 是一个开放的开源资源档案，按分类收录优质开源项目、开发工具与学习资料，支持标题检索、收藏、评论与举报。没有推荐算法，只有一份人工整理的资源目录。"
+    />
+    <meta name="keywords" content="开源资源,开源项目,开源工具,资源导航,资源目录,ResBox" />
+    <meta name="author" content="ResBox" />
+    <meta name="application-name" content="ResBox" />
+    <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1" />
+    <meta name="googlebot" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1" />
+    <meta name="baiduspider" content="index,follow" />
+    <link rel="canonical" href="https://resbox.unyieldinglwj.top/" data-seo="canonical" />
+
+    <!-- Open Graph / 社交分享 -->
+    <meta property="og:site_name" content="ResBox" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="ResBox · 开源资源档案｜开源项目与工具的分类收录与检索" />
+    <meta
+      property="og:description"
+      content="按分类收录开源项目、开发工具与学习资料，可检索、可收藏、可评论。没有推荐算法，只有一份人工整理的资源目录。"
+    />
+    <meta property="og:url" content="https://resbox.unyieldinglwj.top/" />
+    <meta property="og:image" content="https://resbox.unyieldinglwj.top/og-cover.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="ResBox 开源资源档案" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="ResBox · 开源资源档案" />
+    <meta
+      name="twitter:description"
+      content="按分类收录开源项目、开发工具与学习资料，可检索、可收藏、可评论。"
+    />
+    <meta name="twitter:image" content="https://resbox.unyieldinglwj.top/og-cover.png" />
+
+    <!-- 站点级结构化数据：实体定义 + 站内搜索，供搜索引擎与生成式引擎识别 -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://resbox.unyieldinglwj.top/#website",
+            "url": "https://resbox.unyieldinglwj.top/",
+            "name": "ResBox",
+            "alternateName": "ResBox 开源资源档案",
+            "description": "一个按分类收录开源项目、开发工具与学习资料，并支持检索、收藏、评论与举报的开放资源档案。",
+            "inLanguage": "zh-CN",
+            "publisher": { "@id": "https://resbox.unyieldinglwj.top/#organization" },
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": {
+                "@type": "EntryPoint",
+                "urlTemplate": "https://resbox.unyieldinglwj.top/search?q={search_term_string}"
+              },
+              "query-input": "required name=search_term_string"
+            }
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://resbox.unyieldinglwj.top/#organization",
+            "name": "ResBox",
+            "alternateName": "ResBox 开源资源档案",
+            "url": "https://resbox.unyieldinglwj.top/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://resbox.unyieldinglwj.top/favicon.svg"
+            },
+            "email": "1696794368@qq.com",
+            "contactPoint": {
+              "@type": "ContactPoint",
+              "contactType": "customer support",
+              "email": "1696794368@qq.com",
+              "availableLanguage": ["zh-CN"]
+            }
+          }
+        ]
+      }
+    </script>
+
     <style>
-      *{
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
+      html,
+      body {
+        background: #f2eee3;
+        color: #12110d;
       }
     </style>
   </head>
   <body>
     <div id="app"></div>
+    <noscript>
+      <div style="max-width: 760px; margin: 0 auto; padding: 48px 24px; font-family: serif; line-height: 1.9">
+        <h1>ResBox · 开源资源档案</h1>
+        <p>
+          ResBox 是一个开放的开源资源档案：按分类编号收录开源项目、开发工具与学习资料，
+          支持标题检索、收藏、评论与举报。没有推荐算法，也没有信息流，只有一份人工整理的资源目录。
+        </p>
+        <p>
+          浏览 <a href="https://resbox.unyieldinglwj.top/category">资源目录</a>，或查看
+          <a href="https://resbox.unyieldinglwj.top/sitemap.xml">站点地图</a>。
+        </p>
+        <h2>站点说明</h2>
+        <ul>
+          <li>浏览目录与条目详情无需登录；收藏、评论、举报与站内消息需要注册。</li>
+          <li>条目由编辑人工整理，并有敏感词过滤、大模型审核与人工投诉复核。</li>
+          <li>当前页面需要 JavaScript 才能完整呈现，请开启后再浏览。</li>
+        </ul>
+        <p>联系：<a href="mailto:1696794368@qq.com">1696794368@qq.com</a></p>
+      </div>
+    </noscript>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

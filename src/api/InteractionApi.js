@@ -1,172 +1,119 @@
-import { base } from "./const"
+import { request } from "./http";
 
-const baseUrl = `${base}/interaction`
+const BASE = "/interaction";
 
 async function getHistoryList(token, pageNum = 1, pageSize = 10) {
-  const params = new URLSearchParams()
-  params.append('pageNum', pageNum)
-  params.append('pageSize', pageSize)
-  const res = await fetch(`${baseUrl}/history/list?${params.toString()}`, {
-    method: 'GET',
-    headers: {
-      'Authorization': token
-    }
-  })
-  return res.json()
+  return request(`${BASE}/history/list`, {
+    token,
+    params: { pageNum, pageSize },
+  });
 }
 
 async function addHistory(token, resId) {
-  const params = new URLSearchParams()
-  params.append('resId', resId)
-  const res = await fetch(`${baseUrl}/history`, {
-    method: 'POST',
-    headers: {
-      'Authorization': token
-    },
-    body: params
-  })
-  return res.json()
+  return request(`${BASE}/history`, {
+    method: "POST",
+    token,
+    form: { resId },
+  });
 }
 
 async function getCollectList(token, pageNum = 1, pageSize = 10) {
-  const params = new URLSearchParams()
-  params.append('pageNum', pageNum)
-  params.append('pageSize', pageSize)
-  const res = await fetch(`${baseUrl}/collect/list?${params.toString()}`, {
-    method: 'GET',
-    headers: {
-      'Authorization': token
-    }
-  })
-  return res.json()
+  return request(`${BASE}/collect/list`, {
+    token,
+    params: { pageNum, pageSize },
+  });
 }
 
 async function addCollect(token, resId) {
-  const params = new URLSearchParams()
-  params.append('resId', resId)
-  const res = await fetch(`${baseUrl}/collect`, {
-    method: 'POST',
-    headers: {
-      'Authorization': token
-    },
-    body: params
-  })
-  return res.json()
+  return request(`${BASE}/collect`, {
+    method: "POST",
+    token,
+    form: { resId },
+  });
 }
 
-async function addComment(token, resId, content) {
-  const params = new URLSearchParams()
-  params.append('resId', resId)
-  params.append('content', content)
-  const res = await fetch(`${baseUrl}/comment`, {
-    method: 'POST',
-    headers: {
-      'Authorization': token
-    },
-    body: params
-  })
-  return res.json()
+async function addComment(token, resId, content, parentId = null) {
+  const form = { resId, content };
+  // 楼中楼：有父评论才带 parentId，主评论不带
+  if (parentId) form.parentId = parentId;
+  return request(`${BASE}/comment`, {
+    method: "POST",
+    token,
+    form,
+  });
+}
+
+async function likeComment(token, commentId) {
+  return request(`${BASE}/comment/like`, {
+    method: "POST",
+    token,
+    form: { commentId },
+  });
 }
 
 async function deleteComment(token, commentId) {
-  const params = new URLSearchParams()
-  params.append('commentId', commentId)
-  const res = await fetch(`${baseUrl}/delete/comment?${params.toString()}`, {
-    method: 'DELETE',
-    headers: {
-      'Authorization': token
-    }
-  })
-  return res.json()
+  return request(`${BASE}/delete/comment`, {
+    method: "DELETE",
+    token,
+    params: { commentId },
+  });
 }
 
 async function deleteCommentAdmin(token, commentId) {
-  const params = new URLSearchParams()
-  params.append('commentId', commentId)
-  const res = await fetch(`${baseUrl}/delete/comment/admin?${params.toString()}`, {
-    method: 'DELETE',
-    headers: {
-      'Authorization': token
-    }
-  })
-  return res.json()
+  return request(`${BASE}/delete/comment/admin`, {
+    method: "DELETE",
+    token,
+    params: { commentId },
+  });
 }
 
 async function getMessageList(token) {
-  const res = await fetch(`${baseUrl}/message/list`, {
-    method: 'GET',
-    headers: {
-      'Authorization': token
-    }
-  })
-  return res.json()
+  return request(`${BASE}/message/list`, { token });
 }
 
 async function getUnreadMessageList(token) {
-  const res = await fetch(`${baseUrl}/message/unread/list`, {
-    method: 'GET',
-    headers: {
-      'Authorization': token
-    }
-  })
-  return res.json()
+  return request(`${BASE}/message/unread/list`, { token });
 }
 
 async function readMessage(token, messageId) {
-  const params = new URLSearchParams()
-  params.append('messageId', messageId)
-  const res = await fetch(`${baseUrl}/message/read?${params.toString()}`, {
-    method: 'PUT',
-    headers: {
-      'Authorization': token
-    }
-  })
-  return res.json()
+  return request(`${BASE}/message/read`, {
+    method: "PUT",
+    token,
+    params: { messageId },
+  });
 }
 
 async function readAllMessage(token) {
-  const res = await fetch(`${baseUrl}/message/read-all`, {
-    method: 'PUT',
-    headers: {
-      'Authorization': token
-    }
-  })
-  return res.json()
+  return request(`${BASE}/message/read-all`, {
+    method: "PUT",
+    token,
+  });
 }
 
 async function addComplaint(token, targetId, type) {
-  const params = new URLSearchParams()
-  params.append('targetId', targetId)
-  params.append('type', type)
-  const res = await fetch(`${baseUrl}/complaint/add`, {
-    method: 'POST',
-    headers: {
-      'Authorization': token
-    },
-    body: params
-  })
-  return res.json()
+  return request(`${BASE}/complaint/add`, {
+    method: "POST",
+    token,
+    form: { targetId, type },
+  });
 }
 
-async function commentList(resId) {
-  const params = new URLSearchParams()
-  params.append('resId', resId)
-  const res = await fetch(`${baseUrl}/comment/list?${params.toString()}`, {
-    method: 'GET'
-  })
-  return res.json()
+async function commentList(resId, token) {
+  return request(`${BASE}/comment/list`, { params: { resId }, token });
 }
 
 async function isCollect(token, resId) {
-  const params = new URLSearchParams()
-  params.append('resId', resId)
-  const res = await fetch(`${baseUrl}/isCollect?${params.toString()}`, {
-    method: 'GET',
-    headers: {
-      'Authorization': token
-    }
-  })
-  return res.json()
+  return request(`${BASE}/isCollect`, {
+    token,
+    params: { resId },
+  });
+}
+
+async function addView(resId) {
+  return request(`${BASE}/view`, {
+    method: "POST",
+    params: { resId },
+  });
 }
 
 export default {
@@ -175,6 +122,7 @@ export default {
   getCollectList,
   addCollect,
   addComment,
+  likeComment,
   deleteComment,
   deleteCommentAdmin,
   getMessageList,
@@ -183,5 +131,6 @@ export default {
   readAllMessage,
   addComplaint,
   commentList,
-  isCollect
-}
+  isCollect,
+  addView,
+};

@@ -1,46 +1,46 @@
 <template>
-  <div class="collection-page">
-    <h1>收藏</h1>
-
-    <div v-if="loading" class="tip-text">加载中...</div>
-    <div v-else-if="resourceList.length === 0" class="tip-text">暂无收藏</div>
-
-    <div class="resource-grid" ref="gridRef">
-      <div
-        class="resource-card"
-        v-for="res in resourceList"
-        :key="res.id"
-        @click="goDetail(res.id)"
-      >
-        <div class="card-avatar">
-          <img v-if="res.avatar" :src="res.avatar" alt="封面" />
-          <div v-else class="avatar-default">{{ res.title.slice(0,1) }}</div>
+  <div class="shelf">
+    <div class="shell">
+      <header class="page-head">
+        <div>
+          <p class="eyebrow">Collection — 我的收藏</p>
+          <h1 class="page-title">收藏</h1>
         </div>
-        <div class="card-body">
-          <h3 class="card-title">{{ res.title }}</h3>
-          <div class="card-meta">
-            <span>⭐ {{ res.star }}</span>
-            <span>👁 {{ res.pageView }}</span>
-          </div>
-          <div class="card-time">
-            创建：{{ formatTime(res.createAt) }}
-          </div>
-          <div class="card-status" :class="res.status === 1 ? 'status-normal' : 'status-disable'">
-            {{ res.status === 1 ? '正常' : '禁用' }}
-          </div>
+        <div class="page-head__aside">
+          <span class="meta-line">共 {{ total }} 条</span>
+          <router-link to="/category" class="text-link">继续浏览 <span class="arrow">→</span></router-link>
         </div>
+      </header>
+
+      <div ref="gridRef">
+        <EntryList :entries="resourceList" :loading="loading">
+          <template #empty>
+            <p class="empty-note">
+              档案盒还是空的。
+              <span>在条目页点「收入档案」就会出现在这里</span>
+            </p>
+          </template>
+        </EntryList>
       </div>
-    </div>
 
-    <div class="pagination-bar" v-if="isPC && total > 0">
-      <button :disabled="pageNum === 1" @click="prevPage">上一页</button>
-      <span class="page-info">第 {{ pageNum }} / {{ pages }} 页</span>
-      <button :disabled="pageNum >= pages" @click="nextPage">下一页</button>
-    </div>
+      <div class="pager" v-if="isPC && total > 0">
+        <button class="pager__btn" type="button" :disabled="pageNum === 1" @click="prevPage">
+          ← 上一页
+        </button>
+        <span class="pager__info">
+          <span class="pager__now">{{ pad(pageNum) }}</span>
+          <span class="pager__sep">/</span>
+          {{ pad(pages || 1) }}
+        </span>
+        <button class="pager__btn" type="button" :disabled="pageNum >= pages" @click="nextPage">
+          下一页 →
+        </button>
+      </div>
 
-    <div class="load-tip" v-if="!isPC">
-      <span v-if="loading">加载中...</span>
-      <span v-else-if="noMore">没有更多数据了</span>
+      <p class="load-tip" v-if="!isPC">
+        <span v-if="loading">正在载入…</span>
+        <span v-else-if="noMore">已经到底了</span>
+      </p>
     </div>
   </div>
 </template>
@@ -50,6 +50,7 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import InteractionApi from '@/api/InteractionApi'
 import ResourceApi from '@/api/ResourceApi'
+import EntryList from '@/components/EntryList.vue'
 
 const router = useRouter()
 const pageNum = ref(1)
@@ -61,6 +62,8 @@ const noMore = ref(false)
 const isPC = ref(true)
 const gridRef = ref(null)
 const resourceList = ref([])
+
+const pad = (n) => String(n).padStart(2, '0')
 
 const checkDevice = () => {
   isPC.value = window.innerWidth > 768
@@ -93,7 +96,7 @@ async function loadCollect(isLoadMore = false) {
       }
     }
   } catch (err) {
-    console.error('加载收藏列表失败', err)
+    // console.error('加载收藏列表失败', err)
   } finally {
     loading.value = false
   }
@@ -110,10 +113,6 @@ const nextPage = () => {
     pageNum.value++
     loadCollect(false)
   }
-}
-const formatTime = (str) => {
-  if (!str) return ''
-  return new Date(str).toLocaleString()
 }
 const goDetail = (id) => {
   router.push(`/detail/${id}`)
@@ -142,127 +141,63 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.collection-page {
-  min-height: 100vh;
-  padding: 24px 16px;
-  width: 100%;
-  box-sizing: border-box;
-  background-color: rgb(34, 40, 49);
+.shelf {
+  padding-bottom: 20px;
 }
-h1 {
-  color: rgb(0, 173, 181);
-  margin-top: 0;
-  margin-bottom: 24px;
-}
-.tip-text {
-  text-align: center;
-  padding: 40px 0;
-  color: #89949f;
-}
-.resource-grid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 20px;
-  width: 100%;
+  margin-top: 26px;
+  padding-top: 14px;
 }
-.resource-card {
-  background-color: rgba(42, 49, 59, 0.85);
-  border: 1px solid rgba(0, 173, 181, 0.18);
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
-  transition: transform 0.25s ease, border-color 0.25s;
+.pager__btn {
+  border: 0;
+  background: none;
+  padding: 4px 0;
   cursor: pointer;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--ink-soft);
+  border-bottom: 1px solid var(--rule-strong);
+  transition: color 0.2s, border-color 0.2s;
 }
-.resource-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(0, 173, 181, 0.45);
+.pager__btn:hover:not(:disabled) {
+  color: var(--accent);
+  border-color: var(--accent);
 }
-.card-avatar {
-  height: 160px;
-  background-color: rgb(34, 40, 49);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.card-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.avatar-default {
-  font-size: 48px;
-  color: rgba(0, 173, 181, 0.35);
-}
-.card-body {
-  padding: 16px;
-}
-.card-title {
-  margin: 0 0 10px;
-  font-size: 16px;
-  font-weight: 500;
-  color: #ffffff;
-}
-.card-meta {
-  display: flex;
-  gap: 16px;
-  color: #b9c2cc;
-  font-size: 14px;
-  margin-bottom: 8px;
-}
-.card-time {
-  font-size: 13px;
-  color: #788490;
-  margin-bottom: 10px;
-}
-.status-normal {
-  color: rgb(0, 173, 181);
-}
-.status-disable {
-  color: #ff7875;
-}
-.pagination-bar {
-  margin-top: 32px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 18px;
-}
-.pagination-bar button {
-  padding: 8px 16px;
-  border: 1px solid rgb(0, 173, 181);
-  color: rgb(0, 173, 181);
-  background: transparent;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.25s;
-}
-.pagination-bar button:hover:not(:disabled) {
-  background-color: rgb(0, 173, 181);
-  color: rgb(34, 40, 49);
-}
-.pagination-bar button:disabled {
-  border-color: rgba(0, 173, 181, 0.22);
-  color: rgba(0, 173, 181, 0.35);
+.pager__btn:disabled {
+  color: var(--ink-ghost);
+  border-color: transparent;
   cursor: not-allowed;
 }
-.page-info {
-  color: #b9c2cc;
+.pager__info {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--ink-faint);
+}
+.pager__now {
+  font-size: 16px;
+  color: var(--ink);
+}
+.pager__sep {
+  color: var(--ink-ghost);
+  padding-inline: 4px;
 }
 .load-tip {
+  margin-top: 20px;
   text-align: center;
-  padding: 20px 0;
-  color: #89949f;
-  font-size: 14px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--ink-ghost);
 }
-@media (max-width:768px) {
-  .resource-grid {
-    grid-template-columns: 1fr;
-  }
-  .collection-page {
-    padding: 12px;
-  }
-  .pagination-bar {
+@media (max-width: 600px) {
+  .pager {
     display: none;
   }
 }

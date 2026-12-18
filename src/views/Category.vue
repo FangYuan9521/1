@@ -1,418 +1,593 @@
 <template>
-  <div class="resource-page">
-    <!-- 顶部：分类栏 -->
-    <div class="category-bar">
-      <div
-        class="category-item"
-        :class="{ active: currentCategory === item.id }"
-        @click="changeCategory(item.id)"
-        v-for="item in categoryList"
-        :key="item.id"
-      >
-        {{ item.categoryName }}
-      </div>
-    </div>
-    <!-- 排序栏 -->
-    <div class="sort-bar">
-      <span class="sort-label">排序：</span>
-      <div
-        class="sort-item"
-        :class="{ active: currentSortKey === item.key }"
-        @click="toggleSort(item.key)"
-        v-for="item in sortOptions"
-        :key="item.key"
-      >
-        {{ item.label }}
-        <span class="arrow">{{ currentSortKey === item.key ? (isAsc ? '↑' : '↓') : '' }}</span>
-      </div>
-    </div>
-    <!-- 搜索框 -->
-    <div class="search-bar">
-      <input
-        v-model="searchKey"
-        type="text"
-        placeholder="请输入资源标题搜索"
-        class="search-input"
-        @keyup.enter="handleSearch(false)"
-      />
-      <button class="search-btn" @click="handleSearch(false)">搜索</button>
-    </div>
-    <!-- 资源卡片网格 -->
-    <div class="resource-grid" ref="gridRef">
-      <div
-        class="resource-card"
-        v-for="res in resourceList"
-        :key="res.id"
-        @click="goDetail(res.id)"
-      >
-        <div class="card-avatar">
-          <img v-if="res.avatar" :src="res.avatar" alt="封面" />
-          <div v-else class="avatar-default">{{ res.title.slice(0,1) }}</div>
+  <div class="catalog">
+    <div class="shell">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">Catalogue — 资源目录</p>
+          <h1 class="page-title">资源目录</h1>
         </div>
-        <div class="card-body">
-          <h3 class="card-title">{{ res.title }}</h3>
-          <div class="card-meta">
-            <span>⭐ {{ res.star }}</span>
-            <span>👁 {{ res.pageView }}</span>
-          </div>
-          <div class="card-time">
-            创建：{{ formatTime(res.createAt) }}
-          </div>
-          <div class="card-status" :class="res.status === 1 ? 'status-normal' : 'status-disable'">
-            {{ res.status === 1 ? '正常' : '禁用' }}
-          </div>
+        <div class="page-head__aside">
+          <span class="meta-line">{{ currentCategoryName }}</span>
+          <span class="meta-line catalog__count">共 {{ total }} 条</span>
         </div>
       </div>
-    </div>
-    <!-- PC分页条 -->
-    <div class="pagination-bar" v-if="isPC && total > 0">
-      <button :disabled="pageNum === 1" @click="prevPage">上一页</button>
-      <span class="page-info">第 {{ pageNum }} / {{ pages }} 页</span>
-      <button :disabled="pageNum >= pages" @click="nextPage">下一页</button>
-    </div>
-    <!-- 移动端加载提示 -->
-    <div class="load-tip" v-if="!isPC">
-      <span v-if="loading">加载中...</span>
-      <span v-else-if="noMore">没有更多数据了</span>
+
+      <p class="catalog__intro">
+        ResBox 资源目录按分类收录开源项目、开发工具、学习资料与设计素材。条目由编辑人工整理，
+        可按时间、浏览量、收藏数排序，也可以在标题中检索关键词。
+      </p>
+
+      <div class="catalog__grid">
+        <!-- 左：分类索引 -->
+        <aside class="index">
+          <p class="eyebrow index__head">分类索引 / Index</p>
+          <button
+            v-for="(item, i) in categoryList"
+            :key="item.id || 'all'"
+            type="button"
+            class="index__item"
+            :class="{ 'is-active': currentCategory === item.id }"
+            @click="changeCategory(item.id)"
+          >
+            <span class="index__no">{{ pad(i + 1) }}</span>
+            <span class="index__name">{{ item.categoryName }}</span>
+            <span class="index__mark">→</span>
+          </button>
+          <p class="index__foot">分类由编辑维护；<br />新增分类会出现在这里。</p>
+        </aside>
+
+        <!-- 右：工具条 + 列表 -->
+        <div class="catalog__main">
+          <div class="toolbar">
+            <div class="searchline toolbar__search">
+              <span class="searchline__mark" aria-hidden="true">⌕</span>
+              <input
+                v-model="searchKey"
+                class="searchline__input"
+                type="text"
+                placeholder="在标题中检索"
+                aria-label="在标题中检索"
+                @keyup.enter="handleSearch(false)"
+              />
+              <button class="toolbar__go" type="button" @click="handleSearch(false)">搜索</button>
+            </div>
+
+            <div class="sorts">
+              <span class="eyebrow sorts__label">排序</span>
+              <button
+                v-for="item in sortOptions"
+                :key="item.key"
+                type="button"
+                class="sort"
+                :class="{ 'is-active': currentSortKey === item.key }"
+                @click="toggleSort(item.key)"
+              >
+                {{ item.label }}
+                <span class="sort__dir" v-if="currentSortKey === item.key && item.key !== 'default'">
+                  {{ isAsc ? '↑' : '↓' }}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div ref="gridRef">
+            <EntryList
+              :entries="resourceList"
+              :loading="loading"
+              :start-index="(pageNum - 1) * pageSize"
+              show-status
+              @open="savePageState"
+            >
+              <template #empty>
+                <p class="empty-note">
+                  {{ emptyText }}
+                  <span>换个分类，或者清空关键词再试</span>
+                </p>
+              </template>
+            </EntryList>
+          </div>
+
+          <div class="pager" v-if="isPC && total > 0">
+            <button
+              class="pager__btn"
+              type="button"
+              :disabled="pageNum === 1"
+              @click="prevPage"
+            >
+              ← 上一页
+            </button>
+            <span class="pager__info">
+              <span class="pager__now">{{ pad(pageNum) }}</span>
+              <span class="pager__sep">/</span>
+              {{ pad(pages || 1) }}
+            </span>
+            <button
+              class="pager__btn"
+              type="button"
+              :disabled="pageNum >= pages"
+              @click="nextPage"
+            >
+              下一页 →
+            </button>
+          </div>
+
+          <p class="load-tip" v-if="!isPC">
+            <span v-if="loading">正在载入…</span>
+            <span v-else-if="noMore">已经到底了</span>
+          </p>
+        </div>
+      </div>
     </div>
   </div>
 </template>
-<script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
-import resource from '@/api/ResourceApi'
-const router = useRouter()
 
-const categoryList = ref([])
-const currentCategory = ref('')
+<script setup>
+import { ref, computed, watch, onMounted, onUnmounted } from "vue";
+import { useRouter, useRoute } from "vue-router";
+import { usePageStateStore } from "@/stores/page";
+import resource from "@/api/ResourceApi";
+import EntryList from "@/components/EntryList.vue";
+import { applySeo } from "@/utils/seo";
+const router = useRouter();
+const route = useRoute();
+const pageStore = usePageStateStore();
+
+const categoryList = ref([]);
+const currentCategory = ref("");
 const sortOptions = ref([
-  { label: '默认', key: 'default' },
-  { label: '时间', key: 'time' },
-  { label: '浏览量', key: 'view' },
-  { label: '收藏', key: 'star' }
-])
-const currentSortKey = ref('default')
-const isAsc = ref(false)
-const sortType = ref(6)
-const searchKey = ref('')
-const resourceList = ref([])
-const gridRef = ref(null)
-const pageNum = ref(1)
-const pageSize = ref(10)
-const total = ref(0)
-const pages = ref(0)
-const loading = ref(false)
-const noMore = ref(false)
-const isPC = ref(true)
+  { label: "默认", key: "default" },
+  { label: "时间", key: "time" },
+  { label: "浏览", key: "view" },
+  { label: "收藏", key: "star" },
+]);
+const currentSortKey = ref("default");
+const isAsc = ref(false);
+const sortType = ref(6);
+const searchKey = ref("");
+const resourceList = ref([]);
+const gridRef = ref(null);
+const pageNum = ref(1);
+const pageSize = ref(10);
+const total = ref(0);
+const pages = ref(0);
+const loading = ref(false);
+const noMore = ref(false);
+const isPC = ref(true);
+
+const pad = (n) => String(n).padStart(2, "0");
+
+const currentCategoryName = computed(() => {
+  const hit = categoryList.value.find((item) => item.id === currentCategory.value);
+  return hit ? hit.categoryName : "全部条目";
+});
+const emptyText = computed(() =>
+  searchKey.value.trim()
+    ? `标题里没有 “${searchKey.value.trim()}”。`
+    : "这个分类下还没有条目。"
+);
+
 const checkDevice = () => {
-  isPC.value = window.innerWidth > 768
-}
+  isPC.value = window.innerWidth > 768;
+};
 function calcSortType(key, asc) {
-  if (key === 'default') return 6
-  if (key === 'time') return asc ? 0 : 1
-  if (key === 'view') return asc ? 2 : 3
-  if (key === 'star') return asc ? 4 : 5
-  return 6
+  if (key === "default") return 6;
+  if (key === "time") return asc ? 0 : 1;
+  if (key === "view") return asc ? 2 : 3;
+  if (key === "star") return asc ? 4 : 5;
+  return 6;
 }
 async function loadCategory() {
-  const res = await resource.fetchCategoryList()
+  const res = await resource.fetchCategoryList();
   if (res.code === 1) {
-    categoryList.value = [{ id: '', categoryName: '全部' }, ...res.data]
+    categoryList.value = [{ id: "", categoryName: "全部" }, ...res.data];
   }
 }
 /**
  * @param isLoadMore true=下拉追加；false=刷新、清空重新加载（排序/切换分类/搜索走这个）
  */
 async function handleSearch(isLoadMore = false) {
-  if (loading.value) return
-  loading.value = true
-  console.log('请求参数 sortType:', sortType.value, 'isLoadMore', isLoadMore)
+  if (loading.value) return;
+  loading.value = true;
   try {
     const res = await resource.fetchResourceList({
       pageSize: pageSize.value,
       pageNum: pageNum.value,
       input: searchKey.value,
       categoryId: currentCategory.value,
-      sortType: sortType.value
-    })
+      sortType: sortType.value,
+    });
     if (res.code === 1) {
-      const pageData = res.data
-      pages.value = pageData.pages
-      total.value = pageData.total
-      noMore.value = pageNum.value >= pageData.pages
+      const pageData = res.data;
+      pages.value = pageData.pages;
+      total.value = pageData.total;
+      noMore.value = pageNum.value >= pageData.pages;
       if (isLoadMore) {
-        resourceList.value.push(...pageData.records)
+        resourceList.value.push(...pageData.records);
       } else {
-        resourceList.value = pageData.records
+        resourceList.value = pageData.records;
       }
-      console.log('拿到的数据', pageData.records)
     }
   } catch (err) {
-    console.error('请求失败', err)
+    // console.error("请求失败", err);
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 const toggleSort = (key) => {
-  if(key === 'default'){
-    currentSortKey.value = key
-    sortType.value = 6
-  }else{
+  if (key === "default") {
+    currentSortKey.value = key;
+    sortType.value = 6;
+  } else {
     if (currentSortKey.value === key) {
-      isAsc.value = !isAsc.value
+      isAsc.value = !isAsc.value;
     } else {
-      currentSortKey.value = key
-      isAsc.value = false
+      currentSortKey.value = key;
+      isAsc.value = false;
     }
-    sortType.value = calcSortType(currentSortKey.value, isAsc.value)
+    sortType.value = calcSortType(currentSortKey.value, isAsc.value);
   }
-  resetAndSearch()
-}
+  resetAndSearch();
+};
 const changeCategory = (id) => {
-  currentCategory.value = id
-  resetAndSearch()
-}
+  currentCategory.value = id;
+  resetAndSearch();
+};
 const resetAndSearch = () => {
-  pageNum.value = 1
-  noMore.value = false
-  handleSearch(false)
-}
+  pageNum.value = 1;
+  noMore.value = false;
+  handleSearch(false);
+};
 const prevPage = () => {
   if (pageNum.value > 1) {
-    pageNum.value--
-    handleSearch(false)
+    pageNum.value--;
+    pageStore.setPage(route.path, pageNum.value, pageSize.value);
+    handleSearch(false);
   }
-}
+};
 const nextPage = () => {
   if (pageNum.value < pages.value) {
-    pageNum.value++
-    handleSearch(false)
+    pageNum.value++;
+    pageStore.setPage(route.path, pageNum.value, pageSize.value);
+    handleSearch(false);
   }
-}
-const formatTime = (str) => {
-  if (!str) return ''
-  return new Date(str).toLocaleString()
-}
+};
 const goDetail = (id) => {
-  router.push(`/detail/${id}`)
-}
+  pageStore.setPage(route.path, pageNum.value, pageSize.value);
+  router.push(`/detail/${id}`);
+};
+// EntryList 点击条目时记下当前页码，返回目录时可以停在同一页
+const savePageState = () => {
+  pageStore.setPage(route.path, pageNum.value, pageSize.value);
+};
 const scrollHandler = () => {
-  if (isPC.value || loading.value || noMore.value) return
-  const dom = gridRef.value
-  if (!dom) return
-  const rect = dom.getBoundingClientRect()
+  if (isPC.value || loading.value || noMore.value) return;
+  const dom = gridRef.value;
+  if (!dom) return;
+  const rect = dom.getBoundingClientRect();
   if (rect.bottom <= window.innerHeight + 100) {
-    pageNum.value++
-    handleSearch(true)
+    pageNum.value++;
+    pageStore.setPage(route.path, pageNum.value, pageSize.value);
+    handleSearch(true);
   }
-}
-onMounted(() => {
-  checkDevice()
-  window.addEventListener('resize', checkDevice)
-  window.addEventListener('scroll', scrollHandler)
-  loadCategory()
-  handleSearch(false)
-})
+};
+// 目录页可收录；搜索结果页内容随查询变化，标记为 noindex,follow
+const syncSeo = () => {
+  if (route.path === "/search") {
+    const q = searchKey.value.trim();
+    applySeo({
+      title: q ? `搜索：${q} — ResBox` : "资源检索 — ResBox",
+      description: q
+        ? `ResBox 中与“${q}”相关的开源项目、开发工具与学习资料检索结果。`
+        : "在 ResBox 的标题索引中检索开源项目、开发工具与学习资料。",
+      path: "/search",
+      robots: "noindex,follow",
+    });
+    return;
+  }
+  applySeo({
+    title: "资源目录 — 按分类浏览开源项目、开发工具与学习资料",
+    description:
+      "ResBox 资源目录：按分类收录开源项目、开发工具、学习资料与设计素材，支持按时间、浏览量、收藏数排序和标题检索。",
+    path: "/category",
+    keywords: ["开源资源目录", "开源项目", "开发工具", "学习资料", "ResBox"],
+  });
+};
+
+onMounted(async () => {
+  checkDevice();
+  window.addEventListener("resize", checkDevice);
+  window.addEventListener("scroll", scrollHandler);
+  loadCategory();
+  // 顶部搜索会跳到 /search?q=，这里把它作为关键词
+  const keyword = route.query.q;
+  if (typeof keyword === "string" && keyword.trim()) {
+    searchKey.value = keyword.trim();
+  }
+  syncSeo();
+  // 读取缓存页码
+  const cache = pageStore.getPage(route.path);
+  pageNum.value = cache.page;
+  pageSize.value = cache.size;
+  handleSearch(false);
+});
 onUnmounted(() => {
-  window.removeEventListener('resize', checkDevice)
-  window.removeEventListener('scroll', scrollHandler)
-})
+  window.removeEventListener("resize", checkDevice);
+  window.removeEventListener("scroll", scrollHandler);
+});
+
+// 已经停在 /search 时再次从导航栏搜索，组件不会重新挂载，需要监听 q
+watch(
+  () => route.query.q,
+  (keyword) => {
+    if (typeof keyword !== "string" || !keyword.trim()) return;
+    searchKey.value = keyword.trim();
+    syncSeo();
+    resetAndSearch();
+  }
+);
 </script>
+
 <style scoped>
-.resource-page {
-  min-height: 100vh;
-  padding: 24px  16px;
-  width: 100%;
-  box-sizing: border-box;
-  background-color: rgb(34, 40, 49);
+.catalog {
+  padding-bottom: 20px;
 }
-.category-bar {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 14px 0;
-  border-bottom: 1px solid rgba(0, 173, 181, 0.15);
+
+.catalog__count {
+  color: var(--ink-soft);
+}
+
+.catalog__intro {
+  max-width: 68ch;
+  margin-top: 14px;
+  padding-bottom: 18px;
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--ink-faint);
+}
+
+.catalog__grid {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 60px);
+  border-top: 1px solid var(--ink);
+  padding-top: 26px;
+}
+
+/* 左栏索引 */
+.index {
+  position: sticky;
+  top: calc(var(--nav-h) + 120px);
+  align-self: start;
+  border-right: 1px solid var(--rule);
+  padding-right: 18px;
+  min-height: 200px;
+}
+.index__head {
   margin-bottom: 14px;
+  color: var(--ink-ghost);
+  white-space: normal;
 }
-.category-item {
-  padding: 7px 16px;
-  border-radius:  20px;
-  background-color: rgba(0, 173, 181, 0.12);
-  color: #b9c2cc;
+.index__item {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: none;
+  text-align: left;
   cursor: pointer;
-  user-select: none;
-  transition: all 0.25s ease;
+  color: var(--ink-soft);
+  transition: color 0.2s, border-color 0.2s;
 }
-.category-item.active {
-  background-color: rgb(0, 173, 181);
-  color: rgb(34, 40, 49);
-  font-weight: 600;
+.index__no {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  color: var(--ink-ghost);
+  transition: color 0.2s;
 }
-.category-item:hover:not(.active) {
-  background-color: rgba(0, 173, 181, 0.22);
+.index__name {
+  flex: 1;
+  font-size: 13.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.sort-bar {
+.index__mark {
+  font-family: var(--mono);
+  font-size: 12px;
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.index__item:hover {
+  color: var(--accent);
+}
+.index__item:hover .index__mark {
+  opacity: 1;
+  transform: translateX(2px);
+}
+.index__item.is-active {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+.index__item.is-active .index__no {
+  color: var(--accent);
+}
+.index__item.is-active .index__mark {
+  opacity: 1;
+  color: var(--accent);
+}
+.index__foot {
+  margin-top: 22px;
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1.8;
+  letter-spacing: 0.04em;
+  color: var(--ink-ghost);
+}
+
+/* 右栏工具条 */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--ink);
+  flex-wrap: wrap;
+}
+.toolbar__search {
+  flex: 1;
+  min-width: 220px;
+  max-width: 360px;
+}
+.toolbar__go {
+  border: 0;
+  background: none;
+  padding: 0 0 0 12px;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: var(--ink-faint);
+  transition: color 0.2s;
+}
+.toolbar__go:hover {
+  color: var(--accent);
+}
+.sorts {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 14px 0;
-  border-bottom: 1px solid rgba(0, 173, 181, 0.15);
-  margin-bottom: 14px;
+  flex-wrap: wrap;
 }
-.sort-label {
-  color: #b9c2cc;
+.sorts__label {
+  color: var(--ink-ghost);
 }
-.sort-item {
+.sort {
+  border: 0;
+  background: none;
+  padding: 2px 0;
   cursor: pointer;
-  color: #89949f;
-  transition: color 0.2s;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--ink-faint);
+  border-bottom: 1px solid transparent;
+  transition: color 0.2s, border-color 0.2s;
 }
-.sort-item.active {
-  color: rgb(0, 173, 181);
-  font-weight: bold;
+.sort:hover {
+  color: var(--ink);
 }
-.arrow {
-  margin-left: 4px;
+.sort.is-active {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
 }
-.search-bar {
+.sort__dir {
+  color: var(--accent);
+  margin-left: 2px;
+}
+
+/* 分页 */
+.pager {
   display: flex;
-  gap: 10px;
-  padding: 14px 0;
-  margin-bottom: 24px;
-}
-.search-input {
-  flex: 1;
-  padding: 11px 14px;
-  background-color: rgb(42, 49, 59);
-  border: 1px solid rgba(0, 173, 181, 0.25);
-  border-radius: 8px;
-  color: #fff;
-  outline: none;
-  transition: border-color 0.25s;
-}
-.search-input:focus {
-  border-color: rgb(0, 173, 181);
-}
-.search-input::placeholder {
-  color: #788490;
-}
-.search-btn {
-  padding: 0 22px;
-  background-color: rgb(0, 173, 181);
-  color: rgb(34, 40, 49);
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  font-weight: 600;
-  transition: background-color 0.25s;
-}
-.search-btn:hover {
-  background-color: rgb(0, 190, 198);
-}
-.resource-grid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+  justify-content: space-between;
   gap: 20px;
-  width: 100%;
+  margin-top: 26px;
+  padding-top: 14px;
 }
-.resource-card {
-  background-color: rgba(42, 49, 59, 0.85);
-  border: 1px solid rgba(0, 173, 181, 0.18);
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0  6px  18px rgba(0, 0, 0, 0.25);
-  transition: transform 0.25s ease, border-color 0.25s;
+.pager__btn {
+  border: 0;
+  background: none;
+  padding: 4px 0;
   cursor: pointer;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--ink-soft);
+  border-bottom: 1px solid var(--rule-strong);
+  transition: color 0.2s, border-color 0.2s;
 }
-.resource-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(0, 173, 181, 0.45);
+.pager__btn:hover:not(:disabled) {
+  color: var(--accent);
+  border-color: var(--accent);
 }
-.card-avatar {
-  height: 160px;
-  background-color: rgb(34, 40, 49);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.card-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.avatar-default {
-  font-size: 48px;
-  color: rgba(0, 173, 181, 0.35);
-}
-.card-body {
-  padding: 16px;
-}
-.card-title {
-  margin: 0 0 10px;
-  font-size: 16px;
-  font-weight: 500;
-  color: #ffffff;
-}
-.card-meta {
-  display: flex;
-  gap: 16px;
-  color: #b9c2cc;
-  font-size: 14px;
-  margin-bottom: 8px;
-}
-.card-time {
-  font-size: 13px;
-  color: #788490;
-  margin-bottom: 10px;
-}
-.status-normal {
-  color: rgb(0, 173, 181);
-}
-.status-disable {
-  color: #ff7875;
-}
-.pagination-bar {
-  margin-top: 32px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 18px;
-}
-.pagination-bar button {
-  padding:  8px  16px;
-  border: 1px solid rgb(0, 173, 181);
-  color: rgb(0, 173, 181);
-  background: transparent;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.25s;
-}
-.pagination-bar button:hover:not(:disabled) {
-  background-color: rgb(0, 173, 181);
-  color: rgb(34, 40, 49);
-}
-.pagination-bar button:disabled {
-  border-color: rgba(0, 173, 181, 0.22);
-  color: rgba(0, 173, 181, 0.35);
+.pager__btn:disabled {
+  color: var(--ink-ghost);
+  border-color: transparent;
   cursor: not-allowed;
 }
-.page-info {
-  color: #b9c2cc;
+.pager__info {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--ink-faint);
+}
+.pager__now {
+  font-size: 16px;
+  color: var(--ink);
+}
+.pager__sep {
+  color: var(--ink-ghost);
+  padding-inline: 4px;
 }
 .load-tip {
+  margin-top: 20px;
   text-align: center;
-  padding: 20px 0;
-  color: #89949f;
-  font-size: 14px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--ink-ghost);
 }
-@media (max-width:768px) {
-  .resource-grid {
+
+@media (max-width: 900px) {
+  .catalog__grid {
     grid-template-columns: 1fr;
+    gap: 26px;
   }
-  .resource-page {
-    padding: 12px;
+  .index {
+    position: static;
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+    padding-right: 0;
+    padding-bottom: 12px;
+    min-height: 0;
   }
-  .pagination-bar {
+  .index__head {
+    margin-bottom: 8px;
+  }
+  .index__item {
+    display: inline-flex;
+    width: auto;
+    margin-right: 18px;
+    border-bottom: 1px solid transparent;
+  }
+  .index__mark,
+  .index__foot {
+    display: none;
+  }
+  .toolbar {
+    gap: 14px;
+  }
+  .toolbar__search {
+    max-width: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .index {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+  }
+  .index__item {
+    margin-right: 0;
+    padding: 6px 0;
+  }
+  .pager {
     display: none;
   }
 }

@@ -1,32 +1,33 @@
-import { base } from "./const"
+import { request } from "./http";
 
-const baseUrl = `${base}/resource`
+const BASE = "/resource";
+
 /**
- * 后端 ResourceDTO / ResourceInfoDTO 模型常量
+ * 后端 ResourceDTO / ResourceInfoDTO 模型常量（表单模板，勿直接修改引用）
  */
 const ResourceInfoDTO = {
-  content: '',
+  content: "",
   file: null,
   type: 0, // 0:文字 1:图片 2:链接
-  level: 0
-}
+  level: 0,
+};
 
 const ResourceDTO = {
-  title: '',
-  categoryId: '',
+  title: "",
+  categoryId: "",
   avatar: null,
-  infoList: [ResourceInfoDTO]
-}
+  infoList: [ResourceInfoDTO],
+};
 
 const paths = {
-  listByIds: `${baseUrl}/list/id`,
-  list: `${baseUrl}/list`,
-  get: `${baseUrl}/get`,
-  add: `${baseUrl}/add`,
-  listCategory: `${baseUrl}/category/list`,
-  addCategory: `${baseUrl}/category/add`,
-  deleteCategory: `${baseUrl}/category/delete`
-}
+  listByIds: `${BASE}/list/id`,
+  list: `${BASE}/list`,
+  get: `${BASE}/get`,
+  add: `${BASE}/add`,
+  listCategory: `${BASE}/category/list`,
+  addCategory: `${BASE}/category/add`,
+  deleteCategory: `${BASE}/category/delete`,
+};
 
 /**
  * 批量查询资源
@@ -34,10 +35,7 @@ const paths = {
  * @returns {Promise<{code: number, msg: string|null, data: any}>}
  */
 export async function fetchListByIds(resIds) {
-  const urlParams = new URLSearchParams()
-  resIds.forEach(id => urlParams.append('resIds', id))
-  const res = await fetch(`${paths.listByIds}?${urlParams.toString()}`)
-  return res.json()
+  return request(paths.listByIds, { params: { resIds } });
 }
 
 /**
@@ -50,12 +48,16 @@ export async function fetchListByIds(resIds) {
  * @param {number} [opts.sortType=0]
  * @returns {Promise<{code: number, msg: string|null, data: any}>}
  */
-export async function fetchResourceList({ pageSize = 10, pageNum = 1, input, categoryId, sortType = 0 }) {
-  const urlParams = new URLSearchParams({ pageSize, pageNum, sortType })
-  if (input) urlParams.append('input', input)
-  if (categoryId) urlParams.append('categoryId', categoryId)
-  const res = await fetch(`${paths.list}?${urlParams.toString()}`)
-  return res.json()
+export async function fetchResourceList({
+  pageSize = 10,
+  pageNum = 1,
+  input,
+  categoryId,
+  sortType = 0,
+}) {
+  return request(paths.list, {
+    params: { pageSize, pageNum, input, categoryId, sortType },
+  });
 }
 
 /**
@@ -64,38 +66,32 @@ export async function fetchResourceList({ pageSize = 10, pageNum = 1, input, cat
  * @returns {Promise<{code: number, msg: string|null, data: any}>}
  */
 export async function fetchResourceDetail(resId) {
-  const urlParams = new URLSearchParams({ resId })
-  const res = await fetch(`${paths.get}?${urlParams.toString()}`)
-  return res.json()
+  return request(paths.get, { params: { resId } });
 }
 
 /**
- * 新增资源
+ * 新增资源（multipart，数组字段名必须是 infoList[i].field）
  * @param {typeof ResourceDTO} dto
  * @returns {Promise<{code: number, msg: string|null, data: any}>}
  */
 export async function fetchAddResource(dto) {
-  const formData = new FormData()
-  formData.append('title', dto.title)
-  formData.append('categoryId', dto.categoryId)
+  const formData = new FormData();
+  formData.append("title", dto.title);
+  formData.append("categoryId", dto.categoryId);
   if (dto.avatar) {
-    formData.append('avatar', dto.avatar)
+    formData.append("avatar", dto.avatar);
   }
   if (dto.infoList && dto.infoList.length) {
     dto.infoList.forEach((item, index) => {
-      formData.append(`infoList[${index}].content`, item.content)
-      formData.append(`infoList[${index}].type`, item.type)
-      formData.append(`infoList[${index}].level`, item.level)
+      formData.append(`infoList[${index}].content`, item.content);
+      formData.append(`infoList[${index}].type`, item.type);
+      formData.append(`infoList[${index}].level`, item.level);
       if (item.file) {
-        formData.append(`infoList[${index}].file`, item.file)
+        formData.append(`infoList[${index}].file`, item.file);
       }
-    })
+    });
   }
-  const res = await fetch(paths.add, {
-    method: 'POST',
-    body: formData
-  })
-  return res.json()
+  return request(paths.add, { method: "POST", formData });
 }
 
 /**
@@ -103,8 +99,7 @@ export async function fetchAddResource(dto) {
  * @returns {Promise<{code: number, msg: string|null, data: any}>}
  */
 export async function fetchCategoryList() {
-  const res = await fetch(paths.listCategory)
-  return res.json()
+  return request(paths.listCategory);
 }
 
 /**
@@ -113,11 +108,7 @@ export async function fetchCategoryList() {
  * @returns {Promise<{code: number, msg: string|null, data: any}>}
  */
 export async function fetchAddCategory(title) {
-  const urlParams = new URLSearchParams({ title })
-  const res = await fetch(`${paths.addCategory}?${urlParams.toString()}`, {
-    method: 'POST'
-  })
-  return res.json()
+  return request(paths.addCategory, { method: "POST", params: { title } });
 }
 
 /**
@@ -126,17 +117,13 @@ export async function fetchAddCategory(title) {
  * @returns {Promise<{code: number, msg: string|null, data: any}>}
  */
 export async function fetchDeleteCategory(categoryId) {
-  const urlParams = new URLSearchParams({ categoryId })
-  const res = await fetch(`${paths.deleteCategory}?${urlParams.toString()}`, {
-    method: 'DELETE'
-  })
-  return res.json()
+  return request(paths.deleteCategory, {
+    method: "DELETE",
+    params: { categoryId },
+  });
 }
 
-export {
-  ResourceInfoDTO,
-  ResourceDTO
-}
+export { ResourceInfoDTO, ResourceDTO };
 
 export default {
   paths,
@@ -146,5 +133,5 @@ export default {
   fetchAddResource,
   fetchCategoryList,
   fetchAddCategory,
-  fetchDeleteCategory
-}
+  fetchDeleteCategory,
+};
