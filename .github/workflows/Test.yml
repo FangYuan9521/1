@@ -15,7 +15,7 @@ jobs:
         with:
           host: ${{ secrets.TEST_SSH_HOST }}
           username: ${{ secrets.TEST_SSH_USER }}
-          key: ${{ secrets.TEST_SSH_PRIVATE_KEY }}
+          password: ${{ secrets.TEST_SSH_PRIVATE_KEY }}
           source: "."
           target: "/opt/test-sync"
           strip_components: 0
@@ -25,6 +25,6 @@ jobs:
         with:
           host: ${{ secrets.TEST_SSH_HOST }}
           username: ${{ secrets.TEST_SSH_USER }}
-          key: ${{ secrets.TEST_SSH_PRIVATE_KEY }}
+          password: ${{ secrets.TEST_SSH_PRIVATE_KEY }}
           script: |
             ls -la /opt/test-sync
